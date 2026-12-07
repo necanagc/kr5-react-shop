@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import FormField from '../components/FormField';
 import { validateOrderForm } from '../utils/formValidation';
+import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { useCart } from '../context/useCart';
 
 const ORDER_DRAFT_STORAGE_KEY = 'kr5-react-shop-order-draft';
 
@@ -14,9 +16,11 @@ const initialFormData = {
 
 
 function OrderPage() {
+  const { clearCart } = useCart();
   const [formData, setFormData] = useState(initialFormData);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [formMessage, setFormMessage] = useState('');
+  const [formMessageSeverity, setFormMessageSeverity] = useState('warning');
   const [isDraftLoaded, setIsDraftLoaded] = useState(false)
 
   const errors = validateOrderForm(formData);
@@ -57,7 +61,6 @@ useEffect(() => {
         ORDER_DRAFT_STORAGE_KEY,
         JSON.stringify(formData)
     );
-  localStorage.setItem(ORDER_DRAFT_STORAGE_KEY, JSON.stringify(formData));
 }, [formData, isDraftLoaded]);
 
 function handleFieldChange(event) {
@@ -69,6 +72,7 @@ function handleFieldChange(event) {
   }));
 
   setFormMessage('');
+  setFormMessageSeverity('warning');
 }
 
 function handleSubmit(event) {
@@ -78,27 +82,42 @@ function handleSubmit(event) {
 
   if (!isFormValid) {
     setFormMessage('Проверьте поля формы.');
+    setFormMessageSeverity('warning');
     return;
   }
 
   console.table(formData);
 
   setFormMessage('Заявка подготовлена. Данные выведены в консоль.');
+  setFormMessageSeverity('success');
+  clearCart();
   localStorage.removeItem(ORDER_DRAFT_STORAGE_KEY);
   setFormData(initialFormData);
   setIsSubmitted(false);
 }
   return (
   <main className="app-main">
-    <section className="order-page">
-      <div className="order-page__header">
-        <h2>Заявка на консультацию</h2>
-        <p>
-          Заполните форму. Данные сохраняются как черновик в браузере.
-        </p>
-      </div>
+    <Paper
+      component="section"
+      elevation={2}
+      sx={{ p: 3, display: 'grid', gap: 3 }}
+    >
+      <Box>
+        <Typography variant="h5" component="h2" gutterBottom>
+          Заявка на консультацию
+        </Typography>
 
-      <form className="order-form" onSubmit={handleSubmit} noValidate>
+        <Typography color="text.secondary">
+          Заполните форму. Данные сохраняются как черновик в браузере.
+        </Typography>
+      </Box>
+
+      <Box
+        component="form"
+        onSubmit={handleSubmit}
+        noValidate
+        sx={{ display: 'grid', gap: 2 }}
+      >
         <FormField
           label="Имя"
           name="name"
@@ -138,34 +157,36 @@ function handleSubmit(event) {
           as="textarea"
         />
 
-        <div className="order-form__actions">
-          <button className="order-form__submit" type="submit">
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <Button variant="contained" type="submit">
             Отправить заявку
-          </button>
+          </Button>
 
-          <button
-            className="order-form__reset"
+          <Button
+            variant="outlined"
             type="button"
             onClick={() => {
               setFormData(initialFormData);
               setFormMessage('');
+              setFormMessageSeverity('warning');
               setIsSubmitted(false);
               localStorage.removeItem(ORDER_DRAFT_STORAGE_KEY);
             }}
           >
             Очистить черновик
-          </button>
-        </div>
+          </Button>
+        </Stack>
 
         {formMessage && (
-          <p className="form-message" aria-live="polite">
+          <Alert severity={formMessageSeverity}>
             {formMessage}
-          </p>
+          </Alert>
         )}
-      </form>
-    </section>
+      </Box>
+    </Paper>
   </main>
 );
+
 
 }
 
