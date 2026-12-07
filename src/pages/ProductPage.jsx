@@ -1,10 +1,29 @@
 import { Link, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { getProductById } from '../api/productsApi';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  CardMedia,
+  Chip,
+  CircularProgress,
+  Stack,
+  Typography
+} from '@mui/material';
+import { useCart } from '../context/useCart';
+import {
+  formatPrice,
+  getFinalPrice,
+  getProductCategoryName
+} from '../utils/productUtils';
 
 
 function ProductPage() {
   const { productId } = useParams();
+  const { addToCart } = useCart();
   const [product, setProduct] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,86 +67,129 @@ function ProductPage() {
   if (isLoading) {
     return (
       <main className="app-main">
-        <section className="product-page">
-          <p className="status-message">Загрузка товара...</p>
-        </section>
+        <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 240 }}>
+          <CircularProgress />
+          <Typography sx={{ mt: 2 }}>Загрузка товара...</Typography>
+        </Box>
       </main>
     );
   }
+
 
   if (error) {
     return (
       <main className="app-main">
-        <section className="product-page">
-          <h2>Не удалось загрузить товар</h2>
-          <p className="status-message status-message--error">{error}</p>
+        <Stack spacing={2}>
+          <Alert severity="error">Не удалось загрузить товар: {error}</Alert>
 
-          <button className="button-link" type="button" onClick={handleRetry}>
+          <Button variant="contained" onClick={handleRetry}>
             Попробовать снова
-          </button>
-        </section>
+          </Button>
+        </Stack>
       </main>
     );
   }
 
+
   if (!product) {
     return (
       <main className="app-main">
-        <section className="product-page">
-          <h2>Товар не найден</h2>
-          <p>
-            Проверьте адрес страницы или вернитесь в каталог.
-          </p>
-
-          <Link className="button-link" to="/catalog">
+        <Stack spacing={2}>
+          <Alert severity="info">
+            Товар не найден. Проверьте адрес страницы или вернитесь в каталог.
+          </Alert>
+          <Button component={Link} to="/catalog" variant="contained">
             Вернуться в каталог
-          </Link>
-        </section>
+          </Button>
+        </Stack>
       </main>
     );
   }
 
 
   return (
-    <main className="app-main">
-      <section className="product-page">
-        <Link className="back-link" to="/catalog">
-          ← Назад в каталог
-        </Link>
+  <main className="app-main">
+    <Stack spacing={2}>
+      <Button component={Link} to="/catalog" variant="text">
+        ← Назад в каталог
+      </Button>
 
-        <article className="product-details">
-          {product.image && (
-            <img
-              className="product-details__image"
-              src={product.image}
-              alt={product.title}
+      <Card sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '360px 1fr' } }}>
+        {product.image && (
+          <CardMedia
+            component="img"
+            image={product.image}
+            alt={product.title}
+            sx={{
+              height: { xs: 240, md: '100%' },
+              objectFit: 'contain',
+              bgcolor: 'background.paper',
+              p: 2
+            }}
+          />
+        )}
+
+        <CardContent>
+          <Typography variant="h4" component="h2" gutterBottom>
+            {product.title}
+          </Typography>
+
+          <Typography color="text.secondary" sx={{ mb: 2 }}>
+            {product.description}
+          </Typography>
+
+          <Stack
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{ mb: 2, flexWrap: 'wrap' }}
+          >
+            <Chip label={getProductCategoryName(product.category)} variant="outlined" />
+            <Chip
+              label={product.isAvailable ? 'В наличии' : 'Под заказ'}
+              color={product.isAvailable ? 'success' : 'default'}
             />
-          )}
+            <Chip label={`Рейтинг ${product.rating}`} color="secondary" variant="outlined" />
+            {product.discountPercent > 0 && (
+              <Chip label={`-${product.discountPercent}%`} color="error" />
+            )}
+          </Stack>
 
-          <div className="product-details__content">
-            <h2>{product.title}</h2>
-            <p>{product.description}</p>
-            <p>
-              <strong>Категория:</strong> {product.category}
-            </p>
-            <p>
-              <strong>Цена:</strong> {product.price.toLocaleString('ru-RU')} руб.
-            </p>
-            <p>
-              <strong>Рейтинг:</strong> {product.rating}
-            </p>
-            <p>
-              <strong>Статус:</strong> {product.isAvailable ? 'В наличии' : 'Нет в наличии'}
-            </p>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ mb: 2, alignItems: 'baseline' }}
+          >
+            <Typography variant="h5" component="p">
+              {formatPrice(getFinalPrice(product))}
+            </Typography>
+            {product.discountPercent > 0 && (
+              <Typography
+                component="span"
+                color="text.secondary"
+                sx={{ textDecoration: 'line-through' }}
+              >
+                {formatPrice(product.price)}
+              </Typography>
+            )}
+          </Stack>
 
-            <Link className="button-link" to="/order">
-              Оставить заявку
-            </Link>
-          </div>
-        </article>
-      </section>
-    </main>
-  );
+          <Button
+            variant="contained"
+            onClick={() => addToCart(product.id)}
+            sx={{ mb: 1 }}
+          >
+            {product.isAvailable ? 'В корзину' : 'Предзаказ'}
+          </Button>
+          <Button component={Link} to="/order" variant="contained">
+            Оставить заявку
+          </Button>
+        </CardContent>
+      </Card>
+    </Stack>
+  </main>
+);
+
 }
 
 export default ProductPage;

@@ -1,48 +1,117 @@
+import {
+  Box,
+  Button,
+  Card,
+  CardActions,
+  CardContent,
+  CardMedia,
+  Chip,
+  Stack,
+  Typography
+} from '@mui/material';
 import { Link } from 'react-router-dom';
+import {
+  formatPrice,
+  getFinalPrice,
+  getProductCategoryName
+} from '../utils/productUtils';
 
 function ProductCard({ product, onAddToCart }) {
-  const formattedPrice = `${product.price.toLocaleString('ru-RU')} руб.`;
+  const finalPrice = getFinalPrice(product);
 
   return (
-    <article className="product-card">
+    <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       {product.image && (
-        <img
-          className="product-card__image"
-          src={product.image}
+        <CardMedia
+          component="img"
+          height="180"
+          image={product.image}
           alt={product.title}
+          sx={{ objectFit: 'contain', bgcolor: 'background.paper', p: 1 }}
         />
       )}
 
-      <div className="product-card__body">
-        <h3 className="product-card__title">
-          <Link to={`/catalog/${product.id}`}>
-            {product.title}
-          </Link>
-        </h3>
+      <CardContent sx={{ flexGrow: 1 }}>
+        <Typography variant="h6" component="h2" gutterBottom>
+          {product.title}
+        </Typography>
 
-        <p className="product-card__description">{product.description}</p>
-        <p className="product-card__price">{formattedPrice}</p>
-        <p className="product-card__rating">Рейтинг: {product.rating}</p>
-        <p className="product-card__status">
-          {product.isAvailable ? 'В наличии' : 'Нет в наличии'}
-        </p>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {product.description}
+        </Typography>
 
-        <div className="product-card__actions">
-          <Link className="product-card__link" to={`/catalog/${product.id}`}>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 1 }}>
+          <Typography variant="h6" component="p">
+            {formatPrice(finalPrice)}
+          </Typography>
+          {product.discountPercent > 0 && (
+            <Typography
+              component="span"
+              variant="body2"
+              color="text.secondary"
+              sx={{ textDecoration: 'line-through' }}
+            >
+              {formatPrice(product.price)}
+            </Typography>
+          )}
+        </Box>
+
+        <Stack
+          direction="row"
+          spacing={1}
+          useFlexGap
+          sx={{ flexWrap: 'wrap' }}
+        >
+          <Chip
+            label={getProductCategoryName(product.category)}
+            size="small"
+            variant="outlined"
+          />
+
+          <Chip
+            label={product.isAvailable ? 'В наличии' : 'Под заказ'}
+            color={product.isAvailable ? 'success' : 'default'}
+            size="small"
+          />
+
+          {product.discountPercent > 0 && (
+            <Chip
+              label={`-${product.discountPercent}%`}
+              color="error"
+              size="small"
+            />
+          )}
+
+          <Chip
+            label={`Рейтинг ${product.rating}`}
+            color="secondary"
+            size="small"
+            variant="outlined"
+          />
+        </Stack>
+      </CardContent>
+
+      <CardActions sx={{ px: 2, pb: 2 }}>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Button
+            component={Link}
+            to={`/catalog/${product.id}`}
+            size="small"
+            variant="outlined"
+          >
             Подробнее
-          </Link>
+          </Button>
 
-          <button
-            className="product-card__button"
-            type="button"
-            disabled={!product.isAvailable}
+          <Button
+            size="small"
+            variant="contained"
             onClick={() => onAddToCart(product)}
           >
-            {product.isAvailable ? 'Добавить' : 'Недоступно'}
-          </button>
-        </div>
-      </div>
-    </article>
+            {product.isAvailable ? 'В корзину' : 'Предзаказ'}
+          </Button>
+        </Box>
+      </CardActions>
+    </Card>
   );
 }
 

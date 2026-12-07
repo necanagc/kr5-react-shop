@@ -1,3 +1,24 @@
+export const PRODUCT_CATEGORIES = {
+  mixers: 'Микшеры',
+  microphones: 'Микрофоны',
+  dj: 'DJ-оборудование',
+  monitors: 'Студийные мониторы',
+  headphones: 'Наушники'
+};
+
+export function getProductCategoryName(category) {
+  return PRODUCT_CATEGORIES[category] ?? category;
+}
+
+export function getFinalPrice(product) {
+  const discountPercent = product.discountPercent ?? 0;
+  return product.price - Math.round(product.price * discountPercent / 100);
+}
+
+export function formatPrice(price) {
+  return `${price.toLocaleString('ru-RU')} ₽`;
+}
+
 export function searchProducts(products, query) {
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -22,15 +43,19 @@ export function sortProducts(products, sortType) {
   const productsCopy = [...products];
 
   if (sortType === 'price-asc') {
-    return productsCopy.sort((a, b) => a.price - b.price);
+    return productsCopy.sort((a, b) => getFinalPrice(a) - getFinalPrice(b));
   }
 
   if (sortType === 'price-desc') {
-    return productsCopy.sort((a, b) => b.price - a.price);
+    return productsCopy.sort((a, b) => getFinalPrice(b) - getFinalPrice(a));
   }
 
   if (sortType === 'title-asc') {
-    return productsCopy.sort((a, b) => a.title.localeCompare(b.title));
+    return productsCopy.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
+  }
+
+  if (sortType === 'rating-desc') {
+    return productsCopy.sort((a, b) => b.rating - a.rating);
   }
 
   return productsCopy;

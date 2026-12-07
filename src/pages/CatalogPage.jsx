@@ -3,8 +3,8 @@ import CatalogControls from '../components/CatalogControls';
 import ProductList from '../components/ProductList';
 import { getProducts } from '../api/productsApi';
 import { getPreparedProducts } from '../utils/productUtils';
-
-const ADDED_COUNT_STORAGE_KEY = 'kr5-react-shop-added-count';
+import { useCart } from '../context/useCart';
+import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 
 function CatalogPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -15,16 +15,7 @@ function CatalogPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-
-  const [addedCount, setAddedCount] = useState(() => {
-    const savedCount = localStorage.getItem(ADDED_COUNT_STORAGE_KEY);
-
-    if (!savedCount) {
-      return 0;
-    }
-
-    return Number(savedCount) || 0;
-  });
+  const { addToCart, cartCount } = useCart();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,10 +48,6 @@ function CatalogPage() {
     };
   }, [reloadKey]);
 
-  useEffect(() => {
-    localStorage.setItem(ADDED_COUNT_STORAGE_KEY, String(addedCount));
-  }, [addedCount]);
-
   function handleRetry() {
     setReloadKey((prevKey) => prevKey + 1);
   }
@@ -73,46 +60,49 @@ function CatalogPage() {
   );
 
   function handleAddToCart(product) {
-    console.log(`Товар добавлен: ${product.title}`);
-    setAddedCount((prevCount) => prevCount + 1);
+    addToCart(product.id);
   }
 
   if (isLoading) {
     return (
       <main className="app-main">
-        <section className="catalog-page">
-          <p className="status-message">Загрузка товаров...</p>
-        </section>
+        <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 240 }}>
+          <CircularProgress />
+          <Typography sx={{ mt: 2 }}>Загрузка товаров...</Typography>
+        </Box>
       </main>
     );
   }
+
 
   if (error) {
     return (
       <main className="app-main">
-        <section className="catalog-page">
-          <h2>Не удалось загрузить каталог</h2>
-          <p className="status-message status-message--error">{error}</p>
+        <Box sx={{ display: 'grid', gap: 2 }}>
+          <Alert severity="error">
+            Не удалось загрузить каталог: {error}
+          </Alert>
 
-          <button className="button-link" type="button" onClick={handleRetry}>
+          <Button variant="contained" type="button" onClick={handleRetry}>
             Попробовать снова
-          </button>
-        </section>
+          </Button>
+        </Box>
       </main>
     );
   }
-
 
   return (
     <main className="app-main">
       <section className="catalog-page">
         <div className="catalog-page__header">
-          <h2>Каталог товаров</h2>
+          <Typography variant="h4" component="h2">
+            Каталог музыкального оборудования
+          </Typography>
           <p>
             Найдено товаров: <strong>{visibleProducts.length}</strong>
           </p>
           <p>
-            Добавлено товаров: <strong>{addedCount}</strong>
+            В корзине единиц: <strong>{cartCount}</strong>
           </p>
         </div>
 
